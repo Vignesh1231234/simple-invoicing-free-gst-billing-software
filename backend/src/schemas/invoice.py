@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from typing import List, Literal, Optional
 from src.schemas.ledger import LedgerOut
 from src.schemas.ledger_address import ShippingAddressInline
@@ -144,6 +144,12 @@ class InvoiceCreate(BaseModel):
         cls, value: float | None, info: ValidationInfo
     ) -> float | None:
         return _validate_discount_value(value, info)
+
+    @model_validator(mode="after")
+    def _due_date_not_before_invoice(self) -> "InvoiceCreate":
+        if self.due_date and self.invoice_date and self.due_date < self.invoice_date:
+            raise ValueError("Due date can't be before the invoice date")
+        return self
 
 
 class InvoiceItemOut(BaseModel):
