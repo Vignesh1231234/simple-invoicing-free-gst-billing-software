@@ -365,6 +365,21 @@ def test_csv_labels_a_zero_value_invoice(client, seller):
     assert "Table 13 only" in response.content.decode("utf-8-sig")
 
 
+@pytest.mark.parametrize("lead", ["=", "+", "-", "@"])
+def test_csv_neutralises_formula_leads_in_party_name(client, seller, lead):
+    widget = _create_product(client, "S-1", "Widget", hsn_sac="8471")
+    ledger = _create_ledger(client, f'{lead}HYPERLINK("http://x","a") Evil')
+    _sale(client, ledger, widget)
+
+    response = client.get("/api/ledgers/tax-ledger/gstr1/export-csv", params=_period())
+
+    text = response.content.decode("utf-8-sig")
+    rows = list(csv.reader(StringIO(text)))
+    party_names = {row[3] for row in rows[1:] if len(row) > 3}
+    assert f"'{lead}HYPERLINK(\"http://x\",\"a\") Evil" in party_names
+    assert f"{lead}HYPERLINK(\"http://x\",\"a\") Evil" not in party_names
+
+
 @pytest.mark.parametrize(
     "buyer_gstin, expected_tax",
     [

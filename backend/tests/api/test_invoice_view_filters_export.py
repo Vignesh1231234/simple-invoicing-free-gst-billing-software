@@ -152,3 +152,15 @@ class TestInvoiceExportCsv:
 
         assert by_number[cancelled_inv["invoice_number"]][-1] == "cancelled"
         assert by_number[active_inv["invoice_number"]][-1] == "unpaid"
+
+    def test_export_neutralises_formula_leads_in_party_name(self, client):
+        product = _create_product(client, "VF-FORMULA", "Formula Export Product")
+        for lead in ("=", "+", "-", "@"):
+            ledger = _create_ledger(client, f"{lead}HYPERLINK(\"http://x\",\"a\") Evil", "27AADCB2230M1ZT")
+            _create_invoice(client, product["id"], ledger["id"], "sales", "2026-03-10")
+
+        rows = self._read_csv(client.get("/api/invoices/export"))
+        party_names = {row[3] for row in rows[1:]}
+        for lead in ("=", "+", "-", "@"):
+            assert f"'{lead}HYPERLINK(\"http://x\",\"a\") Evil" in party_names
+            assert f"{lead}HYPERLINK(\"http://x\",\"a\") Evil" not in party_names

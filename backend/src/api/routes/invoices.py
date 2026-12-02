@@ -17,6 +17,7 @@ from src.services.pdf_paper import Paper, is_thermal, render_pdf, resolve_paper
 from src.services.pdf_templates.thermal_template import build_thermal_copies, thermal_invoice_doc
 
 from src.db.session import get_db
+from src.core.csv_safety import csv_text
 from src.models.company_account import CompanyAccount
 from src.models.company import CompanyProfile
 from src.models.financial_year import FinancialYear
@@ -455,7 +456,7 @@ def export_invoices_csv(
                 invoice.invoice_number or "",
                 invoice_date,
                 _VOUCHER_TYPE_LABELS.get(invoice.voucher_type, invoice.voucher_type or ""),
-                invoice.ledger_name or "",
+                csv_text(invoice.ledger_name),
                 invoice.ledger_gst or "",
                 f"{Decimal(invoice.taxable_amount or 0):.2f}",
                 f"{Decimal(invoice.cgst_amount or 0):.2f}",

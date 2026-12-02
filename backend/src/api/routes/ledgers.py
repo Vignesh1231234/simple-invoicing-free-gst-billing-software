@@ -19,6 +19,7 @@ from src.api.deps import get_active_company, get_current_user, require_company_r
 from src.api.pagination import MAX_PAGE
 from src.api.search import contains_pattern
 from src.core.analytics import distinct_id_for, track
+from src.core.csv_safety import csv_text
 from src.db.session import get_db
 from src.models.buyer import Buyer as Ledger
 from src.models.company import CompanyProfile
@@ -3356,7 +3357,7 @@ def gstr1_export_csv(
             "Table 13 only (zero value)" if _is_zero_value_invoice(inv) else section,
             inv.invoice_date.date().isoformat() if inv.invoice_date else "",
             inv.invoice_number or f"INV-{inv.id}",
-            inv.ledger_name or "",
+            csv_text(inv.ledger_name),
             gstin,
             hsns,
             f"{float(inv.taxable_amount or 0):.2f}",
@@ -3377,7 +3378,7 @@ def gstr1_export_csv(
             "B2CS (credit note)" if section == "B2CS" else section,
             cn.credit_note_date.date().isoformat() if cn.credit_note_date else "",
             cn.credit_note_number or f"CN-{cn.id}",
-            (original.ledger_name if original else "") or "",
+            csv_text((original.ledger_name if original else "") or ""),
             ctin,
             _joined_hsns(_note_item_hsn(item) for item in cn.items),
             f"{_round_amount(-float(cn.taxable_amount or 0)):.2f}",
